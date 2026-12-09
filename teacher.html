@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南光國小英語朗讀校內初試｜教師評分後台</title>
+
+  <!-- 教師後台專屬 PWA 設定（支援 Windows / iPad / Android 建立桌面捷徑與主畫面 APP） -->
+  <link rel="manifest" href="teacher-manifest.json" />
+  <meta name="theme-color" content="#2f4b38" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="南光教師後台" />
+  <link rel="apple-touch-icon" href="images/icon-192.png" />
+  <style>
+    :root {
+      --bg-paper: #f7f3e8;
+      --card-bg: #fffdf8;
+      --ink-dark: #2c241d;
+      --ink-muted: #6b5d4f;
+      --accent-green: #4a6b53;
+      --accent-green-hover: #385340;
+      --accent-ochre: #b87a3d;
+      --accent-blue: #2563eb;
+      --accent-red: #b91c1c;
+      --border-soft: #dfd5c5;
+      --highlight-bg: #fdf1d6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* === 登入遮罩 === */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 36, 29, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    .login-overlay.hidden {
+      display: none;
+    }
+
+    .login-card {
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 32px 28px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    .login-card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      color: var(--ink-dark);
+    }
+
+    .login-card p {
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+      margin-bottom: 20px;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1.15rem;
+      text-align: center;
+      letter-spacing: 4px;
+      border: 2px solid var(--border-soft);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-family: inherit;
+    }
+
+    .login-input:focus {
+      outline: none;
+      border-color: var(--accent-green);
+    }
+
+    .login-error {
+      color: var(--accent-red);
+      font-size: 0.88rem;
+      font-weight: 700;
+      min-height: 1.3em;
+      margin-bottom: 10px;
+    }
+
+    /* === 頂部導覽列 === */
+    .topbar {
+      background: #2f4b38;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid var(--accent-ochre);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-brand h1 {
+      font-size: 1.18rem;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-brand span {
+      font-size: 0.8rem;
+      color: #d7e4da;
+    }
+
+    .topbar-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: inherit;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-ochre);
+      border-color: var(--accent-ochre);
+      color: #fff;
+    }
+
+    /* === 共用按鈕 === */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-green-hover);
+    }
+
+    .btn-blue {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    .btn-blue:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .btn-ochre {
+      background: var(--accent-ochre);
+      color: #fff;
+    }
+
+    .btn-ochre:hover:not(:disabled) {
+      background: #9e652e;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--ink-dark);
+      border: 1.5px solid var(--border-soft);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--accent-ochre);
+      background: #faf5eb;
+    }
+
+    /* === 主內容容器 === */
+    .main-wrap {
+      max-width: 1380px;
+      margin: 18px auto;
+      padding: 0 16px 40px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* === 視圖一：雙欄評分工作台 === */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workbench-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(44, 36, 29, 0.06);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      background: #f2eadc;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.02rem;
+    }
+
+    /* 篩選區 */
+    .filter-box {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background: #faf6ee;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .filter-select, .filter-input {
+      flex: 1;
+      padding: 7px 9px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 8px;
+      font-size: 0.86rem;
+      background: #fff;
+      font-family: inherit;
+    }
+
+    .filter-check-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      cursor: pointer;
+    }
+
+    /* 學生清單 */
+    .student-list {
+      max-height: calc(100vh - 280px);
+      min-height: 360px;
+      overflow-y: auto;
+    }
+
+    .student-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid #eee6d8;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .student-item:hover {
+      background: #faf4e8;
+    }
+
+    .student-item.selected {
+      background: #eef4ef;
+      border-left: 4px solid var(--accent-green);
+    }
+
+    .student-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .student-item-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+    }
+
+    .student-item-meta {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ungraded {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .badge-pass {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-wait {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .badge-encourage {
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+
+    .badge-latest {
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      margin-left: 4px;
+    }
+
+    /* 右側評分區 */
+    .detail-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 70px 20px;
+      color: var(--ink-muted);
+    }
+
+    .student-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px dashed var(--border-soft);
+    }
+
+    .student-banner h3 {
+      font-size: 1.25rem;
+    }
+
+    .student-banner-sub {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    /* 音檔播放器區塊 */
+    .audio-stage {
+      background: #f2f6f3;
+      border: 1.5px solid #cbd9ce;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .audio-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .duration-pill {
+      background: #2f4b38;
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    .rate-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .rate-btn {
+      padding: 4px 9px;
+      border: 1px solid #b8c9bc;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rate-btn.active {
+      background: var(--accent-green);
+      color: #fff;
+      border-color: var(--accent-green);
+    }
+
+    .audio-stage audio {
+      width: 100%;
+      height: 42px;
+    }
+
+    .audio-loading {
+      font-size: 0.88rem;
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    /* 課文原文對照區 */
+    .passage-box {
+      background: #fffcf5;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    .passage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent-green);
+    }
+
+    .passage-en {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 1.08rem;
+      line-height: 1.8;
+      color: var(--ink-dark);
+    }
+
+    .passage-en .vocab {
+      border-bottom: 2px dashed var(--accent-ochre);
+      color: #8c4f19;
+      font-weight: 700;
+    }
+
+    .passage-zh {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-soft);
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    /* 分項評分卡 */
+    .scoring-card {
+      background: #faf6ee;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .score-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-score-badge {
+      background: var(--accent-ochre);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      padding: 6px 16px;
+      border-radius: 12px;
+    }
+
+    .score-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .score-sliders {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .score-item {
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .score-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .score-item-desc {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .score-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-input-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-green);
+    }
+
+    .score-num {
+      width: 56px;
+      padding: 4px 6px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 6px;
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    /* 初試晉級按鈕組 */
+    .advancement-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .adv-btn {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 12px;
+      border: 2px solid var(--border-soft);
+      background: #fff;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .adv-btn.active[data-val="推薦入選"] {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .adv-btn.active[data-val="備取具潛力"] {
+      background: #fef9c3;
+      border-color: #ca8a04;
+      color: #713f12;
+    }
+
+    .adv-btn.active[data-val="鼓勵參與"] {
+      background: #f3f4f6;
+      border-color: #6b7280;
+      color: #1f2937;
+    }
+
+    /* 快選標籤 */
+    .tag-group-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tag-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .tag-chip.good.active {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+
+    .tag-chip.improve.active {
+      background: #ffedd5;
+      border-color: #ea580c;
+      color: #9a3412;
+    }
+
+    .comment-area {
+      width: 100%;
+      min-height: 70px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .comment-area:focus {
+      outline: none;
+      border-color: var(--accent-green);
+    }
+
+    .save-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .save-status {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    /* === 視圖二：評比總表與統計 === */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent-green);
+    }
+
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .weakness-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .weakness-card h3 {
+      font-size: 0.98rem;
+      margin-bottom: 10px;
+      color: var(--ink-dark);
+    }
+
+    .weakness-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .weakness-pill {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .summary-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .summary-filters, .summary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .table-wrap {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    table.summary-table th, table.summary-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #e7decb;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.summary-table th {
+      background: #f2eadc;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    table.summary-table tr:hover td {
+      background: #faf6ee;
+    }
+
+    .num-col {
+      text-align: center !important;
+      white-space: nowrap;
+    }
+
+    /* === 列印專用容器（平時隱藏） === */
+    #printArea {
+      display: none;
+    }
+
+    /* === 黑白省墨 A4 橫式列印樣式 === */
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0;
+        padding: 0;
+      }
+
+      .topbar, .main-wrap, .login-overlay {
+        display: none !important;
+      }
+
+      #printArea {
+        display: block !important;
+        width: 100%;
+      }
+
+      .print-title {
+        text-align: center;
+        font-size: 16pt;
+        font-weight: 800;
+        margin-bottom: 4px;
+        color: #000;
+      }
+
+      .print-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5pt;
+        margin-bottom: 8px;
+        color: #000;
+      }
+
+      table.print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+        color: #000;
+      }
+
+      table.print-table th, table.print-table td {
+        border: 1px solid #000;
+        padding: 5px 6px;
+        vertical-align: top;
+        text-align: left;
+        background: #fff !important;
+      }
+
+      table.print-table th {
+        font-weight: 800;
+        text-align: center;
+      }
+
+      table.print-table td.c {
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      /* 學生個人回饋單 4 格卡片 (A4 橫式 2x2) */
+      .cards-page {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 8mm;
+        height: 185mm;
+        page-break-after: always;
+        box-sizing: border-box;
+      }
+
+      .cards-page:last-child {
+        page-break-after: auto;
+      }
+
+      .feedback-card {
+        border: 1.5px solid #000;
+        padding: 5mm 6mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 9.5pt;
+        color: #000;
+        background: #fff !important;
+      }
+
+      .fc-header {
+        border-bottom: 1.5px solid #000;
+        padding-bottom: 3px;
+        margin-bottom: 5px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .fc-title {
+        font-size: 11.5pt;
+        font-weight: 800;
+      }
+
+      .fc-student {
+        font-size: 10pt;
+        font-weight: 700;
+        margin-bottom: 5px;
+      }
+
+      .fc-scores {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 6px;
+        font-size: 9pt;
+      }
+
+      .fc-scores th, .fc-scores td {
+        border: 1px solid #000;
+        padding: 3px 4px;
+        text-align: center;
+      }
+
+      .fc-section {
+        margin-bottom: 4px;
+        line-height: 1.4;
+      }
+
+      .fc-footer {
+        border-top: 1px dashed #000;
+        padding-top: 4px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 8.5pt;
+      }
+    }
+
+    /* === 建立桌面捷徑 / APP 引導彈窗 === */
+    .install-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 27, 20, 0.65);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9998;
+    }
+
+    .install-modal-backdrop.open {
+      display: flex;
+    }
+
+    .install-modal {
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: 18px;
+      max-width: 460px;
+      width: 100%;
+      padding: 22px 24px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    }
+
+    .install-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border-soft);
+      margin-bottom: 14px;
+    }
+
+    .install-modal-header h3 {
+      font-size: 1.08rem;
+      color: var(--ink-dark);
+    }
+
+    .install-close-btn {
+      background: #efe6d5;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .install-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #f6efe2;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    .install-step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn-install {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .nav-btn-install:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 教師通行碼登入畫面 -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h2>🔐 南光國小教師評分後台</h2>
+    <p>115 學年度英語朗讀比賽・校內初試評選系統</p>
+    <input type="password" id="passcodeInput" class="login-input" placeholder="請輸入教師通行碼" inputmode="numeric" onkeydown="if(event.key==='Enter') doLogin()" />
+    <div class="login-error" id="loginError"></div>
+    <button class="btn btn-primary" style="width:100%; padding:12px;" id="loginBtn" onclick="doLogin()">進入評分後台</button>
+  </div>
+</div>
+
+<!-- 頂部導覽列 -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <h1>🏆 南光國小英語朗讀校內初試｜教師評分後台</h1>
+    <span>直接串接 Google 雲端錄音與繳交總表・支援省墨列印評比成績與學生回饋單</span>
+  </div>
+  <div class="topbar-nav">
+    <button class="nav-btn active" id="navWorkbench" onclick="switchView('workbench')">🎧 聽音評分工作台</button>
+    <button class="nav-btn" id="navSummary" onclick="switchView('summary')">📊 評比總表與列印</button>
+    <button class="nav-btn" onclick="loadRecords(true)">🔄 重新整理名單</button>
+    <button class="nav-btn nav-btn-install" id="installShortcutBtn" onclick="triggerTeacherInstall()">📲 建立桌面捷徑 / APP</button>
+    <button class="nav-btn" onclick="logout()">🚪 登出</button>
+  </div>
+</header>
+
+<main class="main-wrap">
+
+  <!-- =========================================================
+       視圖一：聽音評分工作台
+       ========================================================= -->
+  <section class="view-section active" id="viewWorkbench">
+    <div class="workbench-grid">
+
+      <!-- 左欄：學生名單與篩選 -->
+      <aside class="panel-card">
+        <div class="panel-header">
+          <h2>📋 學生錄音名單</h2>
+          <span id="listCountBadge" style="font-size:0.82rem; font-weight:700; color:var(--accent-green);">0 筆</span>
+        </div>
+        <div class="filter-box">
+          <div class="filter-row">
+            <select id="filterClass" class="filter-select" onchange="renderStudentList()">
+              <option value="">全部班級</option>
+            </select>
+            <select id="filterStory" class="filter-select" onchange="renderStudentList()">
+              <option value="">全部故事</option>
+            </select>
+          </div>
+          <div class="filter-row">
+            <input type="text" id="filterSearch" class="filter-input" placeholder="🔍 搜尋姓名或座號..." oninput="renderStudentList()" />
+          </div>
+          <label class="filter-check-label">
+            <input type="checkbox" id="filterUngradedOnly" onchange="renderStudentList()" />
+            只顯示「尚未評分」的錄音
+          </label>
+        </div>
+        <div class="student-list" id="studentList">
+          <div class="empty-state">載入資料中...</div>
+        </div>
+      </aside>
+
+      <!-- 右欄：播放器 + 課文對照 + 校內初試評分表 -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>🎧 試聽與校內初試評分</h2>
+          <span id="currentGradedMeta" style="font-size:0.82rem; color:var(--ink-muted);"></span>
+        </div>
+
+        <div id="detailEmpty" class="empty-state">
+          <h3>👈 請從左側點選一位學生開始試聽與評分</h3>
+          <p style="margin-top:8px;">點選後將自動載入錄音檔、顯示錄音總時長與對應英文課文。</p>
+        </div>
+
+        <div id="detailContent" class="detail-body" style="display:none;">
+          <!-- 學生資訊頭 -->
+          <div class="student-banner">
+            <div>
+              <h3 id="dStudentTitle">三年甲班 01號 王小明</h3>
+              <div class="student-banner-sub" id="dStudentSub">故事篇名・第1幕・上傳時間</div>
+            </div>
+            <a id="dDriveLink" href="#" target="_blank" class="btn btn-outline" style="padding:7px 12px; font-size:0.84rem; text-decoration:none;">📂 開啟雲端原檔</a>
+          </div>
+
+          <!-- 內嵌播放器與錄音時長 -->
+          <div class="audio-stage">
+            <div class="audio-top-row">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <strong>🔊 學生錄音試聽</strong>
+                <span class="duration-pill" id="dAudioDuration">⏱️ 計算時長...</span>
+              </div>
+              <div class="rate-group" title="調整試聽速度">
+                <button class="rate-btn" onclick="setPlayerRate(0.75, this)">0.75x</button>
+                <button class="rate-btn active" onclick="setPlayerRate(1.0, this)">1.0x</button>
+                <button class="rate-btn" onclick="setPlayerRate(1.25, this)">1.25x</button>
+              </div>
+            </div>
+            <div class="audio-loading" id="audioLoadingMsg">⏳ 正在從 Google 雲端讀取錄音檔...</div>
+            <audio id="teacherAudioPlayer" controls preload="metadata"></audio>
+          </div>
+
+          <!-- 課文原文同步對照 -->
+          <div class="passage-box" id="passageBox">
+            <div class="passage-header">
+              <span id="passageTitle">📖 課文原文對照</span>
+              <button class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem;" onclick="togglePassageZh()">顯示／隱藏中文</button>
+            </div>
+            <div class="passage-en" id="passageEn"></div>
+            <div class="passage-zh" id="passageZh" style="display:none;"></div>
+          </div>
+
+          <!-- 校內初試評分表 -->
+          <div class="scoring-card">
+            <div class="score-header-row">
+              <strong>📝 校內初試評分（滿分 100 分）</strong>
+              <div class="total-score-badge">總分：<span id="totalScoreDisplay">85</span> 分</div>
+            </div>
+
+            <div class="score-sliders">
+              <div class="score-item">
+                <div class="score-item-head">
+                  <span>發音與咬字</span>
+                  <span style="color:var(--ink-muted);">滿分 40</span>
+                </div>
+                <div class="score-item-desc">母子音準確度、字尾音(-s/-ed)、重音</div>
+                <div class="score-input-row">
+                  <input type="range" id="rangePron" min="0" max="40" value="34" oninput="syncScore('Pron', this.value)" />
+                  <input type="number" id="numPron" class="score-num" min="0" max="40" value="34" oninput="syncScore('Pron', this.value)" />
+                </div>
+              </div>
+
+              <div class="score-item">
+                <div class="score-item-head">
+                  <span>語調與聲情表現</span>
+                  <span style="color:var(--ink-muted);">滿分 30</span>
+                </div>
+                <div class="score-item-desc">升降調、角色語氣區分、音量與感染力</div>
+                <div class="score-input-row">
+                  <input type="range" id="rangeInto" min="0" max="30" value="25" oninput="syncScore('Into', this.value)" />
+                  <input type="number" id="numInto" class="score-num" min="0" max="30" value="25" oninput="syncScore('Into', this.value)" />
+                </div>
+              </div>
+
+              <div class="score-item">
+                <div class="score-item-head">
+                  <span>流暢度與節奏掌控</span>
+                  <span style="color:var(--ink-muted);">滿分 30</span>
+                </div>
+                <div class="score-item-desc">意群斷句自然、不卡頓、語速穩健</div>
+                <div class="score-input-row">
+                  <input type="range" id="rangeFlue" min="0" max="30" value="26" oninput="syncScore('Flue', this.value)" />
+                  <input type="number" id="numFlue" class="score-num" min="0" max="30" value="26" oninput="syncScore('Flue', this.value)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 初試晉級標記 -->
+            <div>
+              <div class="tag-group-title">🏅 初試篩選結果標記</div>
+              <div class="advancement-group" id="advancementGroup">
+                <button type="button" class="adv-btn" data-val="推薦入選" onclick="selectAdvancement('推薦入選')">⭐ 推薦入選（進複試）</button>
+                <button type="button" class="adv-btn" data-val="備取具潛力" onclick="selectAdvancement('備取具潛力')">🟡 備取／具潛力</button>
+                <button type="button" class="adv-btn" data-val="鼓勵參與" onclick="selectAdvancement('鼓勵參與')">⚪ 鼓勵參與</button>
+              </div>
+            </div>
+
+            <!-- 比賽亮點快選 -->
+            <div>
+              <div class="tag-group-title">👍 比賽亮點（點擊快選，可複選）</div>
+              <div class="tag-list" id="goodTagsContainer"></div>
+            </div>
+
+            <!-- 備賽加強建議快選 -->
+            <div>
+              <div class="tag-group-title">💡 備賽加強建議（點擊快選，可複選）</div>
+              <div class="tag-list" id="improveTagsContainer"></div>
+            </div>
+
+            <!-- 老師補充評語 -->
+            <div>
+              <div class="tag-group-title">✍️ 老師補充評語（可記錄特定唸錯單字或鼓勵的話）</div>
+              <textarea id="teacherComment" class="comment-area" placeholder="例：故事語氣非常生動！提醒 sandwich 與 remembered 的字尾音可以再唸清楚一點。"></textarea>
+            </div>
+
+            <!-- 儲存控制列 -->
+            <div class="save-bar">
+              <span class="save-status" id="saveStatusMsg"></span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-outline" id="saveOnlyBtn" onclick="saveCurrentScore(false)">💾 儲存評分</button>
+                <button class="btn btn-primary" id="saveNextBtn" onclick="saveCurrentScore(true)">💾 儲存並跳下一位未評分 ▶</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       視圖二：評比總表、弱點統計與省墨列印
+       ========================================================= -->
+  <section class="view-section" id="viewSummary">
+    <!-- 統計數字卡 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">總繳交錄音數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statGraded">0</div>
+        <div class="stat-label">已完成評分數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:#16a34a;" id="statPass">0</div>
+        <div class="stat-label">⭐ 推薦入選人數</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent-ochre);" id="statAvg">--</div>
+        <div class="stat-label">已評分平均總分</div>
+      </div>
+    </div>
+
+    <!-- 全校共同備賽弱點統計 -->
+    <div class="weakness-card">
+      <h3>📌 學生共同表現重點與加強方向統計（依已評分紀錄自動彙整）</h3>
+      <div class="weakness-chips" id="weaknessSummaryChips">
+        <span style="color:var(--ink-muted); font-size:0.88rem;">尚無已評分紀錄</span>
+      </div>
+    </div>
+
+    <!-- 篩選、排序與列印工具列 -->
+    <div class="summary-toolbar">
+      <div class="summary-filters">
+        <select id="sumFilterClass" class="filter-select" onchange="renderSummaryTable()">
+          <option value="">全部班級</option>
+        </select>
+        <select id="sumFilterAdv" class="filter-select" onchange="renderSummaryTable()">
+          <option value="">全部初試結果</option>
+          <option value="推薦入選">⭐ 僅看推薦入選</option>
+          <option value="備取具潛力">🟡 僅看備取具潛力</option>
+          <option value="鼓勵參與">⚪ 僅看鼓勵參與</option>
+          <option value="GRADED">✅ 僅看已評分</option>
+        </select>
+        <select id="sumSortBy" class="filter-select" onchange="renderSummaryTable()">
+          <option value="score_desc">排序：總分由高到低（評比排名）</option>
+          <option value="class_seat">排序：班級座號順序</option>
+          <option value="time_desc">排序：最新上傳優先</option>
+        </select>
+      </div>
+      <div class="summary-actions">
+        <button class="btn btn-primary" onclick="printRankingTable()">🖨️ 列印評比成績總表 (A4橫式)</button>
+        <button class="btn btn-ochre" onclick="printFeedbackCards()">🖨️ 列印學生個人回饋單 (4格/頁)</button>
+        <button class="btn btn-outline" onclick="exportCsv()">📥 匯出 Excel (CSV)</button>
+      </div>
+    </div>
+
+    <!-- 評比總覽表 -->
+    <div class="table-wrap">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th class="num-col">名次</th>
+            <th>班級</th>
+            <th class="num-col">座號</th>
+            <th>姓名</th>
+            <th>故事與幕次</th>
+            <th class="num-col">發音(40)</th>
+            <th class="num-col">語調(30)</th>
+            <th class="num-col">流暢(30)</th>
+            <th class="num-col">總分</th>
+            <th class="num-col">初試結果</th>
+            <th>表現亮點與加強建議／評語</th>
+            <th class="num-col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="summaryTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- 專屬省墨黑白列印區（平時隱藏，列印時顯示） -->
+<div id="printArea"></div>
+
+<!-- 跨裝置建立桌面捷徑 / 主畫面 APP 引導彈窗 -->
+<div class="install-modal-backdrop" id="installGuideModal" onclick="closeInstallGuideModal()">
+  <div class="install-modal" onclick="event.stopPropagation()">
+    <div class="install-modal-header">
+      <h3 id="installModalTitle">📲 建立桌面捷徑 / 主畫面 APP</h3>
+      <button class="install-close-btn" onclick="closeInstallGuideModal()">✕</button>
+    </div>
+    <div id="installModalBody"></div>
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+      <button class="btn btn-outline" id="installCopyUrlBtn" style="display:none; width:100%;" onclick="copyTeacherUrl()">📋 一鍵複製後台網址</button>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeInstallGuideModal()">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 載入原專案的故事資料（供課文原文同步對照用） -->
+<script src="js/stories-data.js"></script>
+
+<script>
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxgukNPP9D_Aeq96Igluc1pQxgPoqaLfew1t9PMuCoZDHQhq1vfJO8bQXGtZlqjlyHd/exec";
+
+const GOOD_TAGS = [
+  "咬字清晰標準",
+  "字尾音清楚",
+  "角色語氣生動",
+  "語調起伏自然",
+  "斷句節奏穩健",
+  "音量宏亮有自信"
+];
+
+const IMPROVE_TAGS = [
+  "字尾音(-s/-ed)易漏唸",
+  "語調較平像唸課文",
+  "緊張語速偏快",
+  "重音或特定單字需修正",
+  "句中停頓可更自然",
+  "音量偏小建議放大聲"
+];
+
+let teacherPasscode = "";
+let allRecords = [];
+let currentRecord = null;
+let selectedAdvancement = "";
+let audioCache = {}; // fileId -> { objectUrl, durationStr }
+
+// 初始化快選標籤
+function initTagChips() {
+  const goodBox = document.getElementById("goodTagsContainer");
+  const impBox = document.getElementById("improveTagsContainer");
+
+  goodBox.innerHTML = GOOD_TAGS.map(t =>
+    `<span class="tag-chip good" data-tag="${t}" onclick="this.classList.toggle('active')">${t}</span>`
+  ).join("");
+
+  impBox.innerHTML = IMPROVE_TAGS.map(t =>
+    `<span class="tag-chip improve" data-tag="${t}" onclick="this.classList.toggle('active')">${t}</span>`
+  ).join("");
+}
+
+// =========================================================
+// 登入與 API 呼叫
+// =========================================================
+async function callGasApi(payload) {
+  const res = await fetch(GAS_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+async function doLogin() {
+  const input = document.getElementById("passcodeInput");
+  const errEl = document.getElementById("loginError");
+  const btn = document.getElementById("loginBtn");
+  const code = (input.value || "").trim();
+
+  if (!code) {
+    errEl.textContent = "請輸入教師通行碼";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "驗證中...";
+  errEl.textContent = "";
+
+  try {
+    const res = await callGasApi({ action: "getRecords", passcode: code });
+    if (res.status === "success") {
+      teacherPasscode = code;
+      sessionStorage.setItem("nk_teacher_code", code);
+      document.getElementById("loginOverlay").classList.add("hidden");
+      processLoadedRecords(res.records || []);
+    } else {
+      errEl.textContent = res.message || "通行碼錯誤";
+    }
+  } catch (err) {
+    errEl.textContent = "連線失敗，請檢查網路或 GAS 是否已更新部署為新版本。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "進入評分後台";
+  }
+}
+
+function logout() {
+  sessionStorage.removeItem("nk_teacher_code");
+  teacherPasscode = "";
+  location.reload();
+}
+
+async function loadRecords(showAlert = false) {
+  if (!teacherPasscode) return;
+  try {
+    const res = await callGasApi({ action: "getRecords", passcode: teacherPasscode });
+    if (res.status === "success") {
+      processLoadedRecords(res.records || []);
+      if (showAlert) alert(`名單已更新！目前共有 ${allRecords.length} 筆學生錄音。`);
+    } else {
+      alert(res.message || "讀取失敗");
+    }
+  } catch (err) {
+    alert("讀取名單失敗：" + err.message);
+  }
+}
+
+function processLoadedRecords(records) {
+  // 標記同學生同故事同幕次的最新一筆
+  const latestMap = {};
+  records.forEach((r) => {
+    const key = `${r.studentClass}_${r.studentSeat}_${r.studentName}_${r.storyTitle}_${r.sceneLabel}`;
+    if (!latestMap[key] || r.rowIndex > latestMap[key]) {
+      latestMap[key] = r.rowIndex;
+    }
+  });
+
+  allRecords = records.map(r => {
+    const key = `${r.studentClass}_${r.studentSeat}_${r.studentName}_${r.storyTitle}_${r.sceneLabel}`;
+    return {
+      ...r,
+      isLatest: latestMap[key] === r.rowIndex,
+      isGraded: r.totalScore !== "" && r.totalScore !== null && !isNaN(Number(r.totalScore))
+    };
+  });
+
+  populateFilters();
+  renderStudentList();
+  renderSummaryView();
+
+  // 若目前有選中的學生，同步更新其物件參照
+  if (currentRecord) {
+    const refreshed = allRecords.find(r => r.rowIndex === currentRecord.rowIndex);
+    if (refreshed) currentRecord = refreshed;
+  }
+}
+
+function populateFilters() {
+  const classes = [...new Set(allRecords.map(r => r.studentClass).filter(Boolean))].sort();
+  const stories = [...new Set(allRecords.map(r => r.storyTitle).filter(Boolean))].sort();
+
+  const fillSelect = (elId, items, defaultLabel) => {
+    const el = document.getElementById(elId);
+    const prev = el.value;
+    el.innerHTML = `<option value="">${defaultLabel}</option>` +
+      items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    if (items.includes(prev)) el.value = prev;
+  };
+
+  fillSelect("filterClass", classes, "全部班級");
+  fillSelect("filterStory", stories, "全部故事");
+  fillSelect("sumFilterClass", classes, "全部班級");
+}
+
+// =========================================================
+// 視圖切換
+// =========================================================
+function switchView(viewName) {
+  document.getElementById("viewWorkbench").classList.toggle("active", viewName === "workbench");
+  document.getElementById("viewSummary").classList.toggle("active", viewName === "summary");
+  document.getElementById("navWorkbench").classList.toggle("active", viewName === "workbench");
+  document.getElementById("navSummary").classList.toggle("active", viewName === "summary");
+
+  if (viewName === "summary") {
+    renderSummaryView();
+  }
+}
+
+// =========================================================
+// 視圖一：左側名單與右側評分區
+// =========================================================
+function getFilteredWorkbenchRecords() {
+  const cls = document.getElementById("filterClass").value;
+  const story = document.getElementById("filterStory").value;
+  const q = (document.getElementById("filterSearch").value || "").trim().toLowerCase();
+  const ungradedOnly = document.getElementById("filterUngradedOnly").checked;
+
+  return allRecords
+    .filter(r => {
+      if (cls && r.studentClass !== cls) return false;
+      if (story && r.storyTitle !== story) return false;
+      if (ungradedOnly && r.isGraded) return false;
+      if (q) {
+        const hay = `${r.studentClass} ${r.studentSeat} ${r.studentName}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      // 依班級、座號、最新上傳排序
+      const cCmp = a.studentClass.localeCompare(b.studentClass, "zh-TW");
+      if (cCmp !== 0) return cCmp;
+      const sCmp = (parseInt(a.studentSeat, 10) || 0) - (parseInt(b.studentSeat, 10) || 0);
+      if (sCmp !== 0) return sCmp;
+      return b.rowIndex - a.rowIndex;
+    });
+}
+
+function renderStudentList() {
+  const listEl = document.getElementById("studentList");
+  const list = getFilteredWorkbenchRecords();
+  document.getElementById("listCountBadge").textContent = `${list.length} 筆`;
+
+  if (!list.length) {
+    listEl.innerHTML = `<div class="empty-state">目前沒有符合篩選條件的錄音紀錄</div>`;
+    return;
+  }
+
+  listEl.innerHTML = list.map(r => {
+    const isSel = currentRecord && currentRecord.rowIndex === r.rowIndex;
+    let statusBadge = `<span class="badge badge-ungraded">未評分</span>`;
+    if (r.isGraded) {
+      if (r.advancement === "推薦入選") {
+        statusBadge = `<span class="badge badge-pass">⭐ ${r.totalScore}分</span>`;
+      } else if (r.advancement === "備取具潛力") {
+        statusBadge = `<span class="badge badge-wait">🟡 ${r.totalScore}分</span>`;
+      } else {
+        statusBadge = `<span class="badge badge-encourage">${r.totalScore}分</span>`;
+      }
+    }
+
+    const latestTag = r.isLatest ? "" : `<span class="badge badge-ungraded" style="font-size:0.7rem;">舊版</span>`;
+
+    return `
+      <div class="student-item ${isSel ? "selected" : ""}" onclick="selectRecord(${r.rowIndex})">
+        <div class="student-item-top">
+          <span class="student-item-name">${escapeHtml(r.studentClass)} ${escapeHtml(r.studentSeat)}號 ${escapeHtml(r.studentName)} ${latestTag}</span>
+          ${statusBadge}
+        </div>
+        <div class="student-item-meta">
+          <span>${escapeHtml(r.storyTitle)}・${escapeHtml(r.sceneLabel)}</span>
+          <span>${escapeHtml((r.time || "").slice(5, 16))}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function selectRecord(rowIndex) {
+  const rec = allRecords.find(r => r.rowIndex === rowIndex);
+  if (!rec) return;
+  currentRecord = rec;
+  renderStudentList();
+
+  document.getElementById("detailEmpty").style.display = "none";
+  document.getElementById("detailContent").style.display = "flex";
+  document.getElementById("saveStatusMsg").textContent = "";
+
+  document.getElementById("dStudentTitle").textContent =
+    `${rec.studentClass} ${rec.studentSeat}號 ${rec.studentName}`;
+  document.getElementById("dStudentSub").textContent =
+    `${rec.storyTitle}｜${rec.sceneLabel}｜上傳時間：${rec.time}`;
+  document.getElementById("dDriveLink").href = rec.fileUrl || "#";
+  document.getElementById("currentGradedMeta").textContent =
+    rec.gradedTime ? `上次評分：${rec.gradedTime}` : "尚未評分";
+
+  // 載入課文原文對照
+  renderPassageReference(rec.storyTitle, rec.sceneLabel);
+
+  // 載入評分表單數值
+  const p = rec.isGraded ? Number(rec.scorePronunciation) : 34;
+  const i = rec.isGraded ? Number(rec.scoreIntonation) : 25;
+  const f = rec.isGraded ? Number(rec.scoreFluency) : 26;
+  setScoreInputs(p, i, f);
+
+  selectAdvancement(rec.advancement || "");
+
+  const goodArr = (rec.highlights || "").split("、").map(s => s.trim()).filter(Boolean);
+  const impArr = (rec.suggestions || "").split("、").map(s => s.trim()).filter(Boolean);
+
+  document.querySelectorAll("#goodTagsContainer .tag-chip").forEach(el => {
+    el.classList.toggle("active", goodArr.includes(el.dataset.tag));
+  });
+  document.querySelectorAll("#improveTagsContainer .tag-chip").forEach(el => {
+    el.classList.toggle("active", impArr.includes(el.dataset.tag));
+  });
+
+  document.getElementById("teacherComment").value = rec.comment || "";
+
+  // 載入音檔
+  await loadAudioForRecord(rec);
+}
+
+async function loadAudioForRecord(rec) {
+  const player = document.getElementById("teacherAudioPlayer");
+  const loadingMsg = document.getElementById("audioLoadingMsg");
+  const durationEl = document.getElementById("dAudioDuration");
+
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  durationEl.textContent = "⏱️ 載入時長中...";
+
+  if (!rec.fileId) {
+    loadingMsg.style.display = "block";
+    loadingMsg.style.color = "#b91c1c";
+    loadingMsg.textContent = "⚠️ 此筆紀錄缺少雲端檔案 ID，請點擊右上角「開啟雲端原檔」試聽。";
+    return;
+  }
+
+  // 檢查快取
+  if (audioCache[rec.fileId]) {
+    loadingMsg.style.display = "none";
+    player.src = audioCache[rec.fileId].objectUrl;
+    durationEl.textContent = audioCache[rec.fileId].durationStr || "⏱️ 載入完成";
+    return;
+  }
+
+  loadingMsg.style.display = "block";
+  loadingMsg.style.color = "#2563eb";
+  loadingMsg.textContent = "⏳ 正在從 Google 雲端讀取錄音檔（首次讀取約需 1–3 秒）...";
+
+  try {
+    const res = await callGasApi({
+      action: "getAudio",
+      passcode: teacherPasscode,
+      fileId: rec.fileId
+    });
+
+    if (res.status !== "success" || !res.base64) {
+      throw new Error(res.message || "無法讀取音檔");
+    }
+
+    // 若老師已經切換到其他學生，直接快取但不覆蓋目前播放器
+    const byteChars = atob(res.base64);
+    const byteNums = new Array(byteChars.length);
+    for (let k = 0; k < byteChars.length; k++) {
+      byteNums[k] = byteChars.charCodeAt(k);
+    }
+    const blob = new Blob([new Uint8Array(byteNums)], { type: res.mimeType || "audio/webm" });
+    const objectUrl = URL.createObjectURL(blob);
+
+    audioCache[rec.fileId] = { objectUrl, durationStr: "⏱️ 計算中..." };
+
+    if (currentRecord && currentRecord.fileId === rec.fileId) {
+      loadingMsg.style.display = "none";
+      player.src = objectUrl;
+      player.onloadedmetadata = () => {
+        if (isFinite(player.duration)) {
+          const dStr = `⏱️ 錄音時長 ${formatMMSS(player.duration)}`;
+          audioCache[rec.fileId].durationStr = dStr;
+          durationEl.textContent = dStr;
+        } else {
+          // WebM 有時需要讀取完才能取得 duration，改顯示已就緒
+          durationEl.textContent = "⏱️ 音檔已就緒";
+        }
+      };
+    }
+  } catch (err) {
+    if (currentRecord && currentRecord.fileId === rec.fileId) {
+      loadingMsg.style.display = "block";
+      loadingMsg.style.color = "#b91c1c";
+      loadingMsg.textContent = `❌ 音檔載入失敗（${err.message}），請點擊右上角「開啟雲端原檔」試聽。`;
+      durationEl.textContent = "⏱️ --:--";
+    }
+  }
+}
+
+function setPlayerRate(rate, btnEl) {
+  const player = document.getElementById("teacherAudioPlayer");
+  player.playbackRate = rate;
+  document.querySelectorAll(".rate-btn").forEach(b => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+}
+
+function renderPassageReference(storyTitle, sceneLabel) {
+  const stories = window.STORIES_DATA || [];
+  const box = document.getElementById("passageBox");
+  if (!stories.length) {
+    box.style.display = "none";
+    return;
+  }
+
+  let matchedStory = stories.find(s =>
+    (s.shortName && storyTitle.includes(s.shortName)) ||
+    (s.title && storyTitle.includes(s.title.substring(0, 12))) ||
+    (s.title && s.title.includes(storyTitle))
+  );
+  if (!matchedStory) {
+    if (storyTitle.includes("1")) matchedStory = stories[0];
+    else if (storyTitle.includes("2")) matchedStory = stories[1];
+    else if (storyTitle.includes("3")) matchedStory = stories[2];
+  }
+
+  if (!matchedStory) {
+    box.style.display = "none";
+    return;
+  }
+
+  let sceneIdx = 0;
+  if (sceneLabel.includes("2") || sceneLabel.includes("二")) sceneIdx = 1;
+  else if (sceneLabel.includes("3") || sceneLabel.includes("三")) sceneIdx = 2;
+
+  const scene = matchedStory.scenes[sceneIdx] || matchedStory.scenes[0];
+  box.style.display = "block";
+  document.getElementById("passageTitle").textContent =
+    `📖 課文原文對照：${matchedStory.title}（${scene.pill || sceneLabel}）`;
+
+  const enHtml = (scene.en || "").replace(/\{([^}]+)\}/g, '<span class="vocab">$1</span>');
+  document.getElementById("passageEn").innerHTML = enHtml;
+  document.getElementById("passageZh").textContent = scene.zh || "";
+}
+
+function togglePassageZh() {
+  const el = document.getElementById("passageZh");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function setScoreInputs(p, i, f) {
+  document.getElementById("rangePron").value = p;
+  document.getElementById("numPron").value = p;
+  document.getElementById("rangeInto").value = i;
+  document.getElementById("numInto").value = i;
+  document.getElementById("rangeFlue").value = f;
+  document.getElementById("numFlue").value = f;
+  updateTotalScore();
+}
+
+function syncScore(key, val) {
+  const maxMap = { Pron: 40, Into: 30, Flue: 30 };
+  let n = parseInt(val, 10);
+  if (isNaN(n)) n = 0;
+  if (n < 0) n = 0;
+  if (n > maxMap[key]) n = maxMap[key];
+  document.getElementById("range" + key).value = n;
+  document.getElementById("num" + key).value = n;
+  updateTotalScore();
+}
+
+function updateTotalScore() {
+  const p = parseInt(document.getElementById("numPron").value, 10) || 0;
+  const i = parseInt(document.getElementById("numInto").value, 10) || 0;
+  const f = parseInt(document.getElementById("numFlue").value, 10) || 0;
+  document.getElementById("totalScoreDisplay").textContent = p + i + f;
+}
+
+function selectAdvancement(val) {
+  selectedAdvancement = val;
+  document.querySelectorAll("#advancementGroup .adv-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.val === val);
+  });
+}
+
+async function saveCurrentScore(goNext) {
+  if (!currentRecord) return;
+
+  const p = parseInt(document.getElementById("numPron").value, 10) || 0;
+  const i = parseInt(document.getElementById("numInto").value, 10) || 0;
+  const f = parseInt(document.getElementById("numFlue").value, 10) || 0;
+
+  const highlights = [...document.querySelectorAll("#goodTagsContainer .tag-chip.active")]
+    .map(el => el.dataset.tag).join("、");
+  const suggestions = [...document.querySelectorAll("#improveTagsContainer .tag-chip.active")]
+    .map(el => el.dataset.tag).join("、");
+  const comment = (document.getElementById("teacherComment").value || "").trim();
+
+  const statusEl = document.getElementById("saveStatusMsg");
+  const btn1 = document.getElementById("saveOnlyBtn");
+  const btn2 = document.getElementById("saveNextBtn");
+
+  btn1.disabled = true;
+  btn2.disabled = true;
+  statusEl.style.color = "#2563eb";
+  statusEl.textContent = "⏳ 正在寫入 Google 試算表...";
+
+  try {
+    const res = await callGasApi({
+      action: "saveScore",
+      passcode: teacherPasscode,
+      rowIndex: currentRecord.rowIndex,
+      fileName: currentRecord.fileName,
+      scorePronunciation: p,
+      scoreIntonation: i,
+      scoreFluency: f,
+      advancement: selectedAdvancement,
+      highlights: highlights,
+      suggestions: suggestions,
+      comment: comment
+    });
+
+    if (res.status !== "success") {
+      throw new Error(res.message || "儲存失敗");
+    }
+
+    // 更新本地快取資料
+    currentRecord.scorePronunciation = p;
+    currentRecord.scoreIntonation = i;
+    currentRecord.scoreFluency = f;
+    currentRecord.totalScore = p + i + f;
+    currentRecord.advancement = selectedAdvancement;
+    currentRecord.highlights = highlights;
+    currentRecord.suggestions = suggestions;
+    currentRecord.comment = comment;
+    currentRecord.gradedTime = res.gradedTime || "";
+    currentRecord.isGraded = true;
+
+    document.getElementById("currentGradedMeta").textContent = `上次評分：${currentRecord.gradedTime}`;
+    statusEl.style.color = "#15803d";
+    statusEl.textContent = "✅ 評分已儲存！";
+
+    renderStudentList();
+    renderSummaryView();
+
+    if (goNext) {
+      const list = getFilteredWorkbenchRecords();
+      const nextUngraded = list.find(r => !r.isGraded && r.rowIndex !== currentRecord.rowIndex);
+      if (nextUngraded) {
+        selectRecord(nextUngraded.rowIndex);
+      } else {
+        statusEl.textContent = "✅ 已儲存！目前篩選名單內已全部評分完成 🎉";
+      }
+    }
+  } catch (err) {
+    statusEl.style.color = "#b91c1c";
+    statusEl.textContent = "❌ 儲存失敗：" + err.message;
+  } finally {
+    btn1.disabled = false;
+    btn2.disabled = false;
+  }
+}
+
+// =========================================================
+// 視圖二：評比總表與統計
+// =========================================================
+function renderSummaryView() {
+  const graded = allRecords.filter(r => r.isGraded);
+  const passCount = graded.filter(r => r.advancement === "推薦入選").length;
+  const avg = graded.length
+    ? (graded.reduce((sum, r) => sum + Number(r.totalScore || 0), 0) / graded.length).toFixed(1)
+    : "--";
+
+  document.getElementById("statTotal").textContent = allRecords.length;
+  document.getElementById("statGraded").textContent = graded.length;
+  document.getElementById("statPass").textContent = passCount;
+  document.getElementById("statAvg").textContent = avg;
+
+  // 統計共同加強建議
+  const weakCounts = {};
+  graded.forEach(r => {
+    (r.suggestions || "").split("、").map(s => s.trim()).filter(Boolean).forEach(tag => {
+      weakCounts[tag] = (weakCounts[tag] || 0) + 1;
+    });
+  });
+
+  const sortedWeak = Object.entries(weakCounts).sort((a, b) => b[1] - a[1]);
+  const weakBox = document.getElementById("weaknessSummaryChips");
+  if (!sortedWeak.length) {
+    weakBox.innerHTML = `<span style="color:var(--ink-muted); font-size:0.88rem;">尚無已標記的備賽加強建議</span>`;
+  } else {
+    weakBox.innerHTML = sortedWeak.map(([tag, cnt]) =>
+      `<span class="weakness-pill">💡 ${escapeHtml(tag)}（${cnt} 人次）</span>`
+    ).join("");
+  }
+
+  renderSummaryTable();
+}
+
+function getFilteredSummaryRecords() {
+  const cls = document.getElementById("sumFilterClass").value;
+  const adv = document.getElementById("sumFilterAdv").value;
+  const sortBy = document.getElementById("sumSortBy").value;
+
+  const filtered = allRecords.filter(r => {
+    if (cls && r.studentClass !== cls) return false;
+    if (adv === "GRADED") {
+      if (!r.isGraded) return false;
+    } else if (adv) {
+      if (r.advancement !== adv) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (sortBy === "score_desc") {
+      const sa = a.isGraded ? Number(a.totalScore) : -1;
+      const sb = b.isGraded ? Number(b.totalScore) : -1;
+      if (sb !== sa) return sb - sa;
+      return (parseInt(a.studentSeat, 10) || 0) - (parseInt(b.studentSeat, 10) || 0);
+    }
+    if (sortBy === "class_seat") {
+      const cCmp = a.studentClass.localeCompare(b.studentClass, "zh-TW");
+      if (cCmp !== 0) return cCmp;
+      return (parseInt(a.studentSeat, 10) || 0) - (parseInt(b.studentSeat, 10) || 0);
+    }
+    return b.rowIndex - a.rowIndex;
+  });
+
+  return filtered;
+}
+
+function renderSummaryTable() {
+  const list = getFilteredSummaryRecords();
+  const tbody = document.getElementById("summaryTableBody");
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:30px; color:var(--ink-muted);">目前沒有符合條件的紀錄</td></tr>`;
+    return;
+  }
+
+  let rankCounter = 0;
+  tbody.innerHTML = list.map(r => {
+    let rankDisplay = "-";
+    if (r.isGraded) {
+      rankCounter++;
+      rankDisplay = rankCounter;
+    }
+
+    let advBadge = `<span class="badge badge-ungraded">未評分</span>`;
+    if (r.advancement === "推薦入選") advBadge = `<span class="badge badge-pass">⭐ 推薦入選</span>`;
+    else if (r.advancement === "備取具潛力") advBadge = `<span class="badge badge-wait">🟡 備取具潛力</span>`;
+    else if (r.advancement === "鼓勵參與") advBadge = `<span class="badge badge-encourage">⚪ 鼓勵參與</span>`;
+    else if (r.isGraded) advBadge = `<span class="badge badge-encourage">已評分</span>`;
+
+    const notesParts = [];
+    if (r.highlights) notesParts.push(`👍 ${escapeHtml(r.highlights)}`);
+    if (r.suggestions) notesParts.push(`💡 ${escapeHtml(r.suggestions)}`);
+    if (r.comment) notesParts.push(`✍️ ${escapeHtml(r.comment)}`);
+
+    return `
+      <tr>
+        <td class="num-col"><strong>${rankDisplay}</strong></td>
+        <td>${escapeHtml(r.studentClass)}</td>
+        <td class="num-col">${escapeHtml(r.studentSeat)}</td>
+        <td><strong>${escapeHtml(r.studentName)}</strong></td>
+        <td>${escapeHtml(r.storyTitle)}<br><small style="color:var(--ink-muted);">${escapeHtml(r.sceneLabel)}</small></td>
+        <td class="num-col">${r.isGraded ? r.scorePronunciation : "-"}</td>
+        <td class="num-col">${r.isGraded ? r.scoreIntonation : "-"}</td>
+        <td class="num-col">${r.isGraded ? r.scoreFluency : "-"}</td>
+        <td class="num-col"><strong style="font-size:1rem;">${r.isGraded ? r.totalScore : "-"}</strong></td>
+        <td class="num-col">${advBadge}</td>
+        <td style="font-size:0.84rem; line-height:1.5;">${notesParts.join("<br>") || "-"}</td>
+        <td class="num-col">
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:0.8rem;" onclick="jumpToGrade(${r.rowIndex})">聽音／修改</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function jumpToGrade(rowIndex) {
+  switchView("workbench");
+  selectRecord(rowIndex);
+}
+
+// =========================================================
+// 省墨黑白列印功能（A4 橫式總表 & 4 格個人回饋單）
+// =========================================================
+function printRankingTable() {
+  const list = getFilteredSummaryRecords();
+  if (!list.length) {
+    alert("目前清單沒有資料可列印！");
+    return;
+  }
+
+  const todayStr = new Date().toLocaleDateString("zh-TW");
+  let rank = 0;
+
+  const rowsHtml = list.map(r => {
+    const rankStr = r.isGraded ? (++rank) : "-";
+    const notes = [];
+    if (r.highlights) notes.push(`【亮點】${escapeHtml(r.highlights)}`);
+    if (r.suggestions) notes.push(`【建議】${escapeHtml(r.suggestions)}`);
+    if (r.comment) notes.push(`【評語】${escapeHtml(r.comment)}`);
+
+    return `
+      <tr>
+        <td class="c">${rankStr}</td>
+        <td class="c">${escapeHtml(r.studentClass)}</td>
+        <td class="c">${escapeHtml(r.studentSeat)}</td>
+        <td class="c"><strong>${escapeHtml(r.studentName)}</strong></td>
+        <td>${escapeHtml(r.storyTitle)}（${escapeHtml(r.sceneLabel)}）</td>
+        <td class="c">${r.isGraded ? r.scorePronunciation : ""}</td>
+        <td class="c">${r.isGraded ? r.scoreIntonation : ""}</td>
+        <td class="c">${r.isGraded ? r.scoreFluency : ""}</td>
+        <td class="c"><strong>${r.isGraded ? r.totalScore : ""}</strong></td>
+        <td class="c">${escapeHtml(r.advancement || "")}</td>
+        <td>${notes.join("<br>")}</td>
+        <td></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("printArea").innerHTML = `
+    <div class="print-title">南光國小 115 學年度英語朗讀比賽｜校內初試評比成績總表</div>
+    <div class="print-meta">
+      <span>列印日期：${todayStr}｜共計 ${list.length} 筆紀錄</span>
+      <span>評審老師簽名：____________________</span>
+    </div>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th style="width:4%;">名次</th>
+          <th style="width:8%;">班級</th>
+          <th style="width:4%;">座號</th>
+          <th style="width:8%;">姓名</th>
+          <th style="width:15%;">故事篇名與幕次</th>
+          <th style="width:6%;">發音<br>(40)</th>
+          <th style="width:6%;">語調<br>(30)</th>
+          <th style="width:6%;">流暢<br>(30)</th>
+          <th style="width:6%;">總分<br>(100)</th>
+          <th style="width:8%;">初試結果</th>
+          <th style="width:21%;">表現重點與老師評語</th>
+          <th style="width:8%;">複試儀態<br>備註</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+
+  window.print();
+}
+
+function printFeedbackCards() {
+  const list = getFilteredSummaryRecords().filter(r => r.isGraded);
+  if (!list.length) {
+    alert("目前篩選條件下沒有「已評分」的學生可列印回饋單！");
+    return;
+  }
+
+  const todayStr = new Date().toLocaleDateString("zh-TW");
+  let pagesHtml = "";
+
+  for (let i = 0; i < list.length; i += 4) {
+    const chunk = list.slice(i, i + 4);
+    const cardsHtml = chunk.map(r => `
+      <div class="feedback-card">
+        <div>
+          <div class="fc-header">
+            <span class="fc-title">南光國小英語朗讀校內初試回饋單</span>
+            <span style="font-size:8.5pt;">${todayStr}</span>
+          </div>
+          <div class="fc-student">
+            班級：${escapeHtml(r.studentClass)}　座號：${escapeHtml(r.studentSeat)}　姓名：${escapeHtml(r.studentName)}
+            <span style="float:right; font-weight:700;">${escapeHtml(r.storyTitle)}（${escapeHtml(r.sceneLabel)}）</span>
+          </div>
+          <table class="fc-scores">
+            <thead>
+              <tr>
+                <th>發音與咬字 (40)</th>
+                <th>語調與聲情 (30)</th>
+                <th>流暢度與節奏 (30)</th>
+                <th>初試總分 (100)</th>
+                <th>初試結果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${r.scorePronunciation}</td>
+                <td>${r.scoreIntonation}</td>
+                <td>${r.scoreFluency}</td>
+                <td><strong>${r.totalScore}</strong></td>
+                <td><strong>${escapeHtml(r.advancement || "已評分")}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="fc-section"><strong>👍 表現亮點：</strong>${escapeHtml(r.highlights || "認真完成朗讀練習！")}</div>
+          <div class="fc-section"><strong>💡 加強建議：</strong>${escapeHtml(r.suggestions || "持續保持每日跟讀練習。")}</div>
+          <div class="fc-section"><strong>✍️ 老師的話：</strong>${escapeHtml(r.comment || "表現很棒，繼續加油！")}</div>
+        </div>
+        <div class="fc-footer">
+          <span>指導老師：________________</span>
+          <span>家長簽名：________________</span>
+        </div>
+      </div>
+    `).join("");
+
+    pagesHtml += `<div class="cards-page">${cardsHtml}</div>`;
+  }
+
+  document.getElementById("printArea").innerHTML = pagesHtml;
+  window.print();
+}
+
+// 匯出 Excel 相容 CSV (UTF-8 BOM)
+function exportCsv() {
+  const list = getFilteredSummaryRecords();
+  if (!list.length) {
+    alert("目前清單沒有資料可匯出！");
+    return;
+  }
+
+  const headers = ["名次", "班級", "座號", "姓名", "故事篇名", "幕次", "發音與咬字(40)", "語調與聲情(30)", "流暢度與節奏(30)", "總分(100)", "初試結果", "比賽亮點", "備賽加強建議", "老師評語", "上傳時間", "雲端試聽連結"];
+  let rank = 0;
+  const rows = list.map(r => [
+    r.isGraded ? (++rank) : "",
+    r.studentClass,
+    r.studentSeat,
+    r.studentName,
+    r.storyTitle,
+    r.sceneLabel,
+    r.scorePronunciation,
+    r.scoreIntonation,
+    r.scoreFluency,
+    r.totalScore,
+    r.advancement,
+    r.highlights,
+    r.suggestions,
+    r.comment,
+    r.time,
+    r.fileUrl
+  ]);
+
+  const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csvContent = "\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `南光國小英語朗讀校內初試成績_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// =========================================================
+// 工具函式與啟動
+// =========================================================
+function formatMMSS(sec) {
+  if (!isFinite(sec) || sec < 0) return "00:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+initTagChips();
+
+// 若本次分頁已登入過則自動驗證載入
+const savedCode = sessionStorage.getItem("nk_teacher_code");
+if (savedCode) {
+  document.getElementById("passcodeInput").value = savedCode;
+  doLogin();
+}
+
+// =========================================================
+// 跨裝置一鍵建立桌面捷徑 / 主畫面 APP（Windows / iPad / Android）
+// =========================================================
+let teacherInstallPrompt = null;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+function isTeacherStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function isTeacherLine() {
+  return /Line\//i.test(navigator.userAgent || "");
+}
+
+function isTeacherApple() {
+  const ua = navigator.userAgent || "";
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function isTeacherAndroid() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+
+function updateInstallBtnVisibility() {
+  const btn = document.getElementById("installShortcutBtn");
+  if (!btn) return;
+  if (isTeacherStandalone()) {
+    btn.style.display = "none";
+  } else {
+    btn.style.display = "inline-flex";
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  teacherInstallPrompt = e;
+  updateInstallBtnVisibility();
+});
+
+window.addEventListener("appinstalled", () => {
+  teacherInstallPrompt = null;
+  const btn = document.getElementById("installShortcutBtn");
+  if (btn) btn.style.display = "none";
+});
+
+async function triggerTeacherInstall() {
+  // Windows (Chrome/Edge) 或 Android (Chrome) 支援原生一鍵安裝彈窗
+  if (teacherInstallPrompt && !isTeacherLine()) {
+    teacherInstallPrompt.prompt();
+    const { outcome } = await teacherInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+      teacherInstallPrompt = null;
+      const btn = document.getElementById("installShortcutBtn");
+      if (btn) btn.style.display = "none";
+    }
+    return;
+  }
+
+  // 若為 iPad/iPhone、LINE 內建瀏覽器，或瀏覽器尚未觸發原生安裝事件，則顯示對應裝置圖文步驟
+  const modal = document.getElementById("installGuideModal");
+  const titleEl = document.getElementById("installModalTitle");
+  const bodyEl = document.getElementById("installModalBody");
+  const copyBtn = document.getElementById("installCopyUrlBtn");
+
+  if (isTeacherLine()) {
+    titleEl.textContent = "⚠️ 請先跳出 LINE 瀏覽器再建立捷徑";
+    copyBtn.style.display = "inline-flex";
+    bodyEl.innerHTML = `
+      <p style="margin-bottom:10px; font-size:0.9rem;">LINE 內建瀏覽器不支援建立桌面捷徑，請切換至預設瀏覽器：</p>
+      <div class="install-step"><span class="install-step-num">1</span><div>點擊 LINE 畫面右下角或右上角的 <strong>「⋮」或「分享」圖示</strong></div></div>
+      <div class="install-step"><span class="install-step-num">2</span><div>選擇 <strong>「使用預設瀏覽器開啟」</strong>（iPad/iPhone 為 Safari，Android 為 Chrome）</div></div>
+      <div class="install-step"><span class="install-step-num">3</span><div>開啟後再點一次右上角的 <strong>「📲 建立桌面捷徑 / APP」</strong> 即可完成！</div></div>
+    `;
+  } else if (isTeacherApple()) {
+    titleEl.textContent = "📲 iPad / iPhone 加入主畫面 APP";
+    copyBtn.style.display = "none";
+    bodyEl.innerHTML = `
+      <p style="margin-bottom:10px; font-size:0.9rem;">蘋果裝置請透過 Safari 內建選單建立主畫面圖示：</p>
+      <div class="install-step"><span class="install-step-num">1</span><div>點擊 Safari 上方（iPhone 在下方）的 <strong>「分享」按鈕（方框向上箭頭 ⬆️）</strong></div></div>
+      <div class="install-step"><span class="install-step-num">2</span><div>往下滑動選單，點選 <strong>「加入主畫面」➕</strong></div></div>
+      <div class="install-step"><span class="install-step-num">3</span><div>點擊右上角 <strong>「新增」</strong>，桌面就會出現「南光教師後台」APP 圖示！</div></div>
+    `;
+  } else if (isTeacherAndroid()) {
+    titleEl.textContent = "📲 Android 建立主畫面 APP";
+    copyBtn.style.display = "none";
+    bodyEl.innerHTML = `
+      <p style="margin-bottom:10px; font-size:0.9rem;">若未自動彈出安裝視窗，可透過 Chrome 選單建立：</p>
+      <div class="install-step"><span class="install-step-num">1</span><div>點擊 Chrome 右上角的 <strong>「⋮」選單</strong></div></div>
+      <div class="install-step"><span class="install-step-num">2</span><div>選擇 <strong>「安裝應用程式」</strong> 或 <strong>「加到主畫面」</strong></div></div>
+      <div class="install-step"><span class="install-step-num">3</span><div>按下 <strong>「安裝 / 新增」</strong>，桌面就會出現專屬捷徑！</div></div>
+    `;
+  } else {
+    titleEl.textContent = "💻 Windows 電腦建立桌面捷徑";
+    copyBtn.style.display = "none";
+    bodyEl.innerHTML = `
+      <p style="margin-bottom:10px; font-size:0.9rem;">在 Windows 的 Chrome 或 Edge 瀏覽器中，透過以下任一方式即可建立桌面捷徑：</p>
+      <div class="install-step"><span class="install-step-num">1</span><div><strong>方式 A（最快速）：</strong>點擊網址列最右側的 <strong>「安裝（電腦向下箭頭）」圖示</strong>，按下「安裝」即會在桌面建立獨立視窗捷徑。</div></div>
+      <div class="install-step"><span class="install-step-num">2</span><div><strong>方式 B（選單建立）：</strong>點擊右上角 <strong>「⋮ / ⋯」選單</strong> → 選擇 <strong>「投放、儲存及分享」→「建立捷徑」</strong>（Edge 為「應用程式」→「將此網站安裝為應用程式」）。</div></div>
+    `;
+  }
+
+  modal.classList.add("open");
+}
+
+function closeInstallGuideModal() {
+  const modal = document.getElementById("installGuideModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function copyTeacherUrl() {
+  const url = window.location.href;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = document.getElementById("installCopyUrlBtn");
+      if (btn) btn.textContent = "✅ 已複製網址！請貼到 Safari / Chrome 開啟";
+    });
+  } else {
+    prompt("請複製以下網址：", url);
+  }
+}
+
+updateInstallBtnVisibility();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "南光國小英語朗讀校內初試｜教師評分後台",
+  "short_name": "南光教師後台",
+  "description": "南光國小英語朗讀校內初試教師評分與省墨列印後台",
+  "start_url": "./teacher.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f3e8",
+  "theme_color": "#2f4b38",
+  "icons": [
+    {
+      "src": "images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

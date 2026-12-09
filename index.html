@@ -36,6 +36,9 @@
 <header>
   <h1>📖 南光國小｜英語朗讀互動教練</h1>
   <p>左右滑動圖片換幕・點擊虛線單字聽發音・支援真人音檔純播放與錄音繳交給老師</p>
+  <div class="header-install-wrap" id="headerInstallWrap">
+    <button class="btn-header-install" id="headerInstallBtn" onclick="triggerInstallApp()">📲 建立桌面捷徑 / 安裝 APP</button>
+  </div>
 </header>
 
 <!-- 三篇故事切換分頁 -->
@@ -167,11 +170,11 @@
   </div>
 </footer>
 
-<!-- PWA 安裝引導彈窗（自動依 LINE / iOS / Android 顯示對應正確步驟） -->
+<!-- PWA 安裝引導彈窗（自動依 LINE / iOS / Android / Windows 顯示對應步驟） -->
 <div class="pwa-modal-backdrop" id="pwaGuideModal" onclick="closePwaGuideModal(event)">
   <div class="pwa-modal" onclick="event.stopPropagation()">
     <div class="pwa-modal-header">
-      <h3 id="pwaModalTitle">📲 加入手機／平板主畫面</h3>
+      <h3 id="pwaModalTitle">📲 建立桌面捷徑 / 主畫面 APP</h3>
       <button class="pwa-close-btn" onclick="closePwaGuideModal()">✕</button>
     </div>
     <div class="pwa-modal-body" id="pwaModalBody"></div>

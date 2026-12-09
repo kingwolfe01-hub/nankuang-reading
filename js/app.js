@@ -64,7 +64,7 @@ function saveStudentInfoToLocal() {
 }
 
 // =========================================================
-// PWA 環境偵測與智慧安裝分流（LINE / Android / iOS / 電腦）
+// PWA 環境偵測與跨裝置一鍵安裝分流（Windows / iPad / Android / LINE）
 // =========================================================
 let deferredInstallPrompt = null;
 
@@ -87,6 +87,10 @@ function isIosDevice() {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+
 function isMobileOrTablet() {
   const ua = navigator.userAgent || "";
   return isIosDevice() || /Android|Mobi|Tablet|PlayBook|Silk/i.test(ua);
@@ -101,7 +105,9 @@ window.addEventListener("beforeinstallprompt", (e) => {
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   const banner = document.getElementById("pwaInstallBanner");
+  const headerWrap = document.getElementById("headerInstallWrap");
   if (banner) banner.style.display = "none";
+  if (headerWrap) headerWrap.style.display = "none";
   logEvent("安裝PWA成功");
 });
 
@@ -110,9 +116,24 @@ function initPwaBanner() {
   const btn = document.getElementById("installAppBtn");
   const titleEl = document.getElementById("pwaBannerTitle");
   const descEl = document.getElementById("pwaBannerDesc");
+  const headerWrap = document.getElementById("headerInstallWrap");
+
+  // 若已透過桌面捷徑或主畫面 APP 開啟，隱藏所有安裝提示
+  if (isStandaloneMode()) {
+    if (banner) banner.style.display = "none";
+    if (headerWrap) headerWrap.style.display = "none";
+    return;
+  }
+
+  // 未安裝狀態下，標題列永遠顯示「建立桌面捷徑 / 安裝 APP」按鈕（支援電腦與平板手機）
+  if (headerWrap) {
+    headerWrap.style.display = "flex";
+  }
+
   if (!banner || !btn) return;
 
-  if (isStandaloneMode() || !isMobileOrTablet() || sessionStorage.getItem("pwa_banner_dismissed") === "1") {
+  // 行動端額外顯示頂部橫幅（除非使用者手動關閉過）
+  if (!isMobileOrTablet() || sessionStorage.getItem("pwa_banner_dismissed") === "1") {
     banner.style.display = "none";
     return;
   }
@@ -147,13 +168,16 @@ function dismissInstallBanner() {
 async function triggerInstallApp() {
   logEvent("點擊安裝APP");
 
+  // Windows (Chrome/Edge) 或 Android (Chrome) 若有原生安裝事件，直接一鍵跳出系統安裝視窗
   if (deferredInstallPrompt && !isLineBrowser()) {
     deferredInstallPrompt.prompt();
     const { outcome } = await deferredInstallPrompt.userChoice;
     if (outcome === "accepted") {
       deferredInstallPrompt = null;
       const banner = document.getElementById("pwaInstallBanner");
+      const headerWrap = document.getElementById("headerInstallWrap");
       if (banner) banner.style.display = "none";
+      if (headerWrap) headerWrap.style.display = "none";
     }
     return;
   }
@@ -175,11 +199,11 @@ async function triggerInstallApp() {
       </div>
       <div class="pwa-step">
         <span class="step-num">2</span>
-        <div>選擇 <strong>「使用預設瀏覽器開啟」</strong>（iPhone 為 Safari，Android 為 Chrome）</div>
+        <div>選擇 <strong>「使用預設瀏覽器開啟」</strong>（iPhone/iPad 為 Safari，Android 為 Chrome）</div>
       </div>
       <div class="pwa-step">
         <span class="step-num">3</span>
-        <div>開啟後再點擊上方「安裝 APP」按鈕，即可加入主畫面！（或點下方複製網址貼到瀏覽器）</div>
+        <div>開啟後再點擊上方 <strong>「📲 建立桌面捷徑 / 安裝 APP」</strong> 按鈕即可完成！（或點下方複製網址貼到瀏覽器）</div>
       </div>
     `;
   } else if (isIosDevice()) {
@@ -200,7 +224,7 @@ async function triggerInstallApp() {
         <div>點擊右上角 <strong>「新增」</strong>，桌面就會出現「南光英語朗讀」圖示囉！</div>
       </div>
     `;
-  } else {
+  } else if (isAndroidDevice()) {
     modalTitle.textContent = "📲 Android 加入主畫面步驟";
     copyBtn.style.display = "none";
     modalBody.innerHTML = `
@@ -216,6 +240,20 @@ async function triggerInstallApp() {
       <div class="pwa-step">
         <span class="step-num">3</span>
         <div>按下 <strong>「安裝」</strong>，桌面就會出現專屬 APP 圖示！</div>
+      </div>
+    `;
+  } else {
+    modalTitle.textContent = "💻 Windows 電腦建立桌面捷徑";
+    copyBtn.style.display = "none";
+    modalBody.innerHTML = `
+      <p>在 Windows 的 Chrome 或 Edge 瀏覽器中，透過以下任一方式即可建立桌面捷徑：</p>
+      <div class="pwa-step">
+        <span class="step-num">1</span>
+        <div><strong>最快速拖曳法：</strong>把瀏覽器視窗稍微縮小，直接用滑鼠按住網址列最左側的 <strong>鎖頭（或網頁小圖示）</strong>，拖曳到 Windows 桌面放開即可！</div>
+      </div>
+      <div class="pwa-step">
+        <span class="step-num">2</span>
+        <div><strong>獨立視窗 APP 法：</strong>點擊網址列最右側的 <strong>「安裝」圖示</strong>，或點右上角 <strong>「⋮ / ⋯」選單</strong> → <strong>「投放、儲存及分享」→「建立捷徑」</strong>（Edge 為「應用程式」→「將此網站安裝為應用程式」）。</div>
       </div>
     `;
   }
@@ -442,7 +480,7 @@ function seekRealVoiceAudio(percentVal) {
 // =========================================================
 function formatSentenceHTML(sentenceRawText) {
   return sentenceRawText.replace(/\{([^}]+)\}/g, (match, word) => {
-    const escapedWord = word.replace(/'/g, "\'");
+    const escapedWord = word.replace(/'/g, "\\'");
     return `<span class="vocab-word" title="點擊聽單字發音" onclick="event.stopPropagation(); speakWord('${escapedWord}')">${word}</span>`;
   });
 }

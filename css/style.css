@@ -1,5 +1,5 @@
 /* =========================================================
-   南投縣 115 學年度國小英語朗讀比賽｜互動繪本教練樣式表（整句逐句高亮移動版）
+   南光國小｜英語朗讀互動教練樣式表（整句逐句高亮移動版）
    ========================================================= */
 :root {
   --bg-paper: #f7f3e8;
@@ -278,9 +278,6 @@ header p {
   margin-bottom: 14px;
 }
 
-/* =========================================================
-   整句逐句高亮移動樣式（簡潔不閃爍 + 平滑過渡）
-   ========================================================= */
 .sentence-line {
   display: inline;
   padding: 3px 6px;
@@ -302,7 +299,6 @@ header p {
   box-shadow: 0 2px 8px rgba(184, 122, 61, 0.16);
 }
 
-/* 重點單字（保留虛線與點擊發音功能） */
 .vocab-word {
   border-bottom: 2px dashed var(--accent-ochre);
   color: #8c4f19;
@@ -699,7 +695,6 @@ header p {
   }
 }
 
-
 /* =========================================================
    行動端專屬 PWA 安裝橫幅（不擠壓標題，可關閉）
    ========================================================= */
@@ -975,7 +970,6 @@ header p {
   }
 }
 
-
 /* =========================================================
    南光國小專用版：學生資料列與 Google Drive 雲端上傳樣式
    ========================================================= */
@@ -1027,4 +1021,41 @@ header p {
 
 .upload-progress-msg:empty {
   display: none;
+}
+
+/* =========================================================
+   主程式頂部「建立桌面捷徑 / 安裝 APP」按鈕樣式（支援電腦與平板手機）
+   ========================================================= */
+.header-install-wrap {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-header-install {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  border: 1.5px solid #1d4ed8;
+  border-radius: 999px;
+  padding: 7px 16px;
+  min-height: 38px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+  transition: all 0.18s ease;
+}
+
+.btn-header-install:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.btn-header-install:active {
+  transform: scale(0.97);
 }
